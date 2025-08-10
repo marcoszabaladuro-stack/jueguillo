@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Juego de Detective: Casos Abiertos</title>
+<!-- Google Fonts for a vintage/modern feel -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Roboto:wght@400;500&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+    /* * CSS STYLING
+     * This definitive version features a complete redesign of the in-case UI for a
+     * professional, realistic dossier feel, and adds status stamps to the case selection.
+     * FULLY OPTIMIZED FOR MOBILE DEVICES.
+     */
+
+    :root {
+        --color-background: #1a1a1a;
+        --color-surface: #2a2623;
+        --color-dossier: #313131;
+        --color-dossier-text: #c5c5c5;
+        --color-primary: #c89f62;
+        --color-secondary: #c93a3a;
+        --color-text: #d4d4d4;
+        --color-header: #ffffff;
+        --color-success: #28a745;
+        --color-fail: #dc3545;
+        --color-time: #ffc107;
+        --font-header: 'Playfair Display', serif;
+        --font-body: 'Roboto', sans-serif;
+        --font-typewriter: 'Special Elite', cursive;
+    }
+
+    html, body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden; /* Prevent scrolling on the body */
+    }
+
+    body {
+        background-color: var(--color-background);
+        background-image: url('https://www.transparenttextures.com/patterns/dark-wood.png');
+        color: var(--color-text);
+        font-family: var(--font-body);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        box-sizing: border-box;
+    }
+
+    /* --- Custom Scrollbar --- */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb { background: var(--color-primary); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: #e0c9a6; }
+
+    /* --- Screen Management --- */
+    .screen { 
+        display: none; 
+        width: 100%; 
+        height: 100%;
+        max-width: 1400px; 
+        animation: fadeIn 1s ease-in-out; 
+        box-sizing: border-box;
+    }
+    .screen.active { 
+        display: flex; 
+        justify-content: center; 
+        align-items: center; 
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+    
+    /* --- Interactive Detective Desk Main Menu --- */
+    #main-menu-screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; max-width: none; flex-direction: column; background: transparent; overflow: hidden; padding: 20px; }
+    .desk-container { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .desk-title { color: #fff; font-family: var(--font-header); font-size: 4rem; text-align: center; text-shadow: 3px 3px 15px #000; margin-bottom: 60px; z-index: 2; }
+    .desk-interactive-area { display: flex; justify-content: center; align-items: flex-end; gap: 50px; }
+    .desk-dossier { cursor: pointer; text-align: center; transition: transform 0.3s ease; }
+    .desk-dossier:hover { transform: translateY(-15px) rotate(-2deg); }
+    .desk-dossier svg { width: 200px; height: auto; filter: drop-shadow(8px 8px 10px rgba(0,0,0,0.5)); }
+    .desk-dossier-label { color: var(--color-primary); font-family: var(--font-typewriter); font-size: 1.5rem; margin-top: 10px; }
+    .desk-lamp { text-align: center; cursor: pointer; }
+    .desk-lamp svg { width: 150px; height: auto; margin-bottom: -10px; transition: all 0.4s ease; }
+    .desk-lamp .lamp-light { fill: #ffc107; filter: drop-shadow(0 0 25px #ffc107); opacity: 0; transition: opacity 0.4s ease; }
+    .desk-lamp.on .lamp-light { opacity: 1; }
+    .desk-lamp-label { font-family: var(--font-typewriter); color: var(--color-text); background: rgba(0,0,0,0.4); padding: 5px 10px; border-radius: 4px; font-size: 1rem; }
+    .desk-settings-cog { position: absolute; bottom: 30px; right: 30px; cursor: pointer; z-index: 5; }
+    .desk-settings-cog svg { width: 40px; height: 40px; fill: rgba(255,255,255,0.4); transition: transform 0.5s ease, fill 0.3s ease; }
+    .desk-settings-cog:hover svg { transform: rotate(180deg); fill: rgba(255,255,255,0.8); }
+
+    /* --- General Component Styling --- */
+    .menu-container { background: var(--color-surface); border: 2px solid var(--color-primary); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); padding: 30px 40px; width: 100%; box-sizing: border-box; }
+    .section-title { font-family: var(--font-header); color: var(--color-primary); font-size: 2.8rem; margin: 0 0 20px 0; text-align: center; letter-spacing: 2px; }
+    .main-btn { display: block; width: 100%; max-width: 300px; margin: 20px auto; padding: 15px 30px; font-size: 1.2rem; border: 2px solid var(--color-primary); border-radius: 8px; cursor: pointer; background: transparent; color: var(--color-primary); transition: background-color 0.3s, color 0.3s, transform 0.2s; font-weight: bold; text-transform: uppercase; font-family: var(--font-header); }
+    .main-btn:hover { background: var(--color-primary); color: var(--color-background); transform: scale(1.05); }
+
+    /* --- Dossier Carousel Case Selection --- */
+    #case-selection-screen .menu-container { background: transparent; border: none; box-shadow: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .carousel-container { width: 100%; max-width: 800px; height: 500px; position: relative; perspective: 1200px; }
+    .dossier-carousel { width: 100%; height: 100%; position: absolute; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.77, 0, 0.175, 1); }
+    .case-dossier { position: absolute; width: 400px; height: 450px; left: 50%; top: 50%; transform: translate(-50%, -50%) rotateY(var(--rotateY)) translateZ(var(--translateZ)); background-color: #bca789; border-radius: 8px; box-shadow: 5px 5px 20px rgba(0,0,0,0.5); transition: transform 0.6s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.6s; opacity: 0.7; padding: 20px; box-sizing: border-box; border: 1px solid #a89578; display: flex; flex-direction: column; }
+    .case-dossier.active { opacity: 1; }
+    .case-dossier::before { content: ''; position: absolute; top: -20px; left: 20px; width: 120px; height: 20px; background-color: #bca789; border: 1px solid #a89578; border-bottom: none; border-radius: 6px 6px 0 0; }
+    .dossier-content { border: 1px solid rgba(61, 43, 31, 0.2); background: rgba(255,255,255,0.3); height: 100%; padding: 20px; text-align: center; color: #3d2b1f; flex-grow: 1; }
+    .dossier-content h3 { font-family: var(--font-typewriter); font-size: 1.8rem; margin: 20px 0 15px; text-transform: uppercase; }
+    .dossier-content p { font-family: var(--font-body); font-size: 1rem; line-height: 1.6; }
+    .confidential-stamp { position: absolute; top: 40px; left: 25px; font-family: var(--font-typewriter); color: #c93a3a; border: 3px double #c93a3a; padding: 5px 10px; transform: rotate(-10deg); font-size: 1.2rem; opacity: 0.7; }
+    .open-dossier-btn { margin: 20px auto 0; padding: 10px 20px; font-size: 1rem; border: 2px solid var(--color-secondary); color: var(--color-secondary); background: transparent; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.5s, background-color 0.3s, color 0.3s; }
+    .case-dossier.active .open-dossier-btn { opacity: 1; pointer-events: auto; }
+    .open-dossier-btn:hover { background: var(--color-secondary); color: #fff; }
+    .carousel-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 50px; height: 50px; background: rgba(0,0,0,0.3); border-radius: 50%; border: 1px solid var(--color-primary); cursor: pointer; display: flex; justify-content: center; align-items: center; color: var(--color-primary); font-size: 2rem; z-index: 10; }
+    .carousel-nav:hover { background: rgba(0,0,0,0.5); }
+    #prev-case { left: -80px; }
+    #next-case { right: -80px; }
+    
+    /* --- Revamped Game Screen --- */
+    #game-screen .dossier { background-color: transparent; box-shadow: none; width: 100%; height: 100%; max-height: 100vh; overflow: hidden; padding: 0; }
+    .game-layout { display: grid; grid-template-columns: 450px 1fr; height: 100%; gap: 20px; }
+    .left-panel { background: #3d352a url('https://www.transparenttextures.com/patterns/dark-paper.png'); border: 1px solid #222; border-radius: 5px; box-shadow: 5px 5px 20px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
+    .right-panel { background: #5a4e40 url('https://www.transparenttextures.com/patterns/cork-wallet.png'); border-radius: 5px; box-shadow: 5px 5px 20px rgba(0,0,0,0.5); padding: 25px; overflow-y: auto; }
+    .panel-title { font-family: var(--font-typewriter); font-size: 1.8rem; padding-bottom: 5px; border-bottom: 1px solid rgba(255,255,255,0.2); margin: 0 0 20px 0; color: var(--color-primary); }
+    .case-details { padding: 25px; background: rgba(0,0,0,0.2); border-bottom: 1px solid #222; }
+    .case-details h1 { font-family: var(--font-typewriter); color: var(--color-primary); font-size: 2rem; margin: 0 0 10px; text-transform: uppercase; }
+    .case-details p { font-size: 1rem; line-height: 1.6; font-family: var(--font-body); color: var(--color-dossier-text); }
+    .left-panel-content { flex-grow: 1; overflow-y: auto; padding: 25px; }
+    #suspects-grid { display: flex; flex-direction: column; gap: 20px; }
+    .suspect-card { background: rgba(0,0,0,0.2); border: 1px solid #444; border-radius: 4px; color: var(--color-dossier-text); overflow: hidden; }
+    .suspect-header { padding: 15px; display: flex; align-items: center; gap: 15px; background: rgba(0,0,0,0.2); }
+    .suspect-header .emoji { font-size: 3rem; line-height: 1; }
+    .suspect-header h3 { margin: 0; font-family: var(--font-header); color: #fff; font-size: 1.5rem; }
+    .suspect-card p { margin: 0; padding: 15px; font-size: 0.95rem; line-height: 1.6; }
+    .accuse-btn { background: transparent; color: var(--color-secondary); border: none; border-top: 1px solid #444; padding: 15px; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: background-color 0.3s, color 0.3s; width: 100%; font-family: var(--font-typewriter); }
+    .accuse-btn:hover { background: var(--color-secondary); color: #fff; }
+    .notepad-container { margin-top: 30px; }
+    #notepad { width: 100%; height: 150px; background: #fffff0; border: none; resize: none; font-family: var(--font-typewriter); font-size: 1.1rem; line-height: 1.6; color: #3d2b1f; padding: 15px; border-radius: 3px; box-sizing: border-box; border-top: 10px solid #c93a3a; }
+    .detective-note { background: #fdf5e2; color: #554330; padding: 15px; border-radius: 3px; margin-bottom: 20px; font-family: var(--font-typewriter); border: 1px dashed #c89f62; text-align: center; }
+    #evidence-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px; }
+    .polaroid { position: relative; cursor: pointer; transition: transform 0.3s ease, box-shadow 0.3s ease; }
+    .polaroid:hover { transform: scale(1.05) rotate(2deg); z-index: 10; }
+    .polaroid-content { background: #fff; padding: 10px 10px 20px 10px; box-shadow: 3px 3px 10px rgba(0,0,0,0.3); text-align: center; }
+    .polaroid-icon { font-size: 4rem; line-height: 1; }
+    .polaroid-title { font-family: var(--font-typewriter); color: #333; margin-top: 5px; font-size: 0.9rem; }
+    .revealed-stamp { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-20deg); font-family: var(--font-typewriter); font-size: 1rem; color: var(--color-success); border: 2px solid var(--color-success); padding: 2px 5px; text-transform: uppercase; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+    .polaroid.revealed .revealed-stamp { opacity: 0.8; }
+    #clue-modal .modal-content { max-width: 400px; background: #f3e9d2; color: #3d2b1f; }
+    #clue-modal h2 { color: var(--color-secondary); }
+    #clue-modal p { font-size: 1.1rem; }
+    .game-top-bar { position: absolute; top: 15px; right: 25px; display: flex; gap: 15px; z-index: 20; }
+    #timer-display { position: static; background: var(--color-secondary); color: #fff; padding: 5px 15px; border-radius: 6px; font-family: var(--font-typewriter); font-size: 1.5rem; font-weight: bold; }
+    #in-game-settings-icon { position: static; cursor: pointer; width: 35px; height: 35px; transition: transform 0.3s ease; background: rgba(0,0,0,0.4); border-radius: 50%; padding: 5px; box-sizing: border-box; }
+    #in-game-settings-icon:hover { transform: rotate(90deg); }
+    #in-game-settings-icon svg { width: 100%; height: 100%; fill: #fff; }
+
+    /* --- Modal Styling --- */
+    .modal { position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.8); display: none; justify-content: center; align-items: center; animation: fadeIn 0.5s; }
+    .modal.active { display: flex; }
+    .modal-content { background: var(--color-surface); padding: 40px; border: 2px solid var(--color-primary); border-radius: 10px; width: 90%; max-width: 600px; text-align: center; position: relative; box-shadow: 0 0 40px rgba(224, 201, 166, 0.3); transform: scale(0.9); animation: zoomIn 0.5s forwards; }
+    @keyframes zoomIn { from { transform: scale(0.9); } to { transform: scale(1); } }
+    .modal-content h2 { font-family: var(--font-header); color: var(--color-primary); font-size: 2rem; margin-top: 0; }
+    .modal-content p { font-size: 1.2rem; line-height: 1.7; margin-bottom: 30px; }
+    .close-button { position: absolute; top: 15px; right: 20px; color: #aaa; font-size: 28px; font-weight: bold; cursor: pointer; transition: color 0.3s; }
+    .close-button:hover { color: var(--color-primary); }
+    #end-game-modal .modal-content.success { border-color: var(--color-success); }
+    #end-game-modal .modal-content.fail { border-color: var(--color-secondary); }
+    #end-game-modal .modal-content.success h2 { color: var(--color-success); }
+    #end-game-modal .modal-content.fail h2 { color: var(--color-secondary); }
+
+    /* --- Professional Volume Sliders --- */
+    input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; background: #444; border-radius: 5px; outline: none; border: 1px solid #222; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; background: var(--color-primary); cursor: pointer; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 5px rgba(0,0,0,0.5); }
+    input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; background: var(--color-primary); cursor: pointer; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 5px rgba(0,0,0,0.5); }
+
+
+    /* Media Queries */
+    @media (max-width: 1200px) { .game-layout { grid-template-columns: 1fr; height: 100%; max-height: 100vh; overflow-y: auto; } .left-panel, .right-panel { overflow-y: visible; } }
+    @media (max-width: 900px) { .desk-interactive-area { flex-direction: column; align-items: center; gap: 30px; } }
+    @media (max-width: 768px) { body { padding: 0; } #game-screen .dossier, .game-layout { height: 100vh; max-height: 100vh; border-radius: 0; } .desk-title { font-size: 2.5rem; margin-bottom: 40px; } .desk-dossier svg { width: 150px; } .desk-lamp svg { width: 120px; } .carousel-nav { display: none; } .case-dossier { width: 300px; } }
+</style>
+</head>
+<body>
+
+<!-- Main Menu Screen (Detective Desk) -->
+<div id="main-menu-screen" class="screen active">
+    <div class="desk-container">
+        <h1 class="desk-title">Oficina del Detective</h1>
+        <div class="desk-interactive-area">
+            <div class="desk-dossier" onclick="playSound('click'); showScreen('case-selection-screen')">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 4H4C3.44772 4 3 4.44772 3 5V19C3 19.5523 3.44772 20 4 20H20C20.5523 20 21 19.5523 21 19V9C21 8.44772 20.5523 8 20 8H12L10 4Z" stroke="#a08b6c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="#c89f62"/></svg>
+                <div class="desk-dossier-label">Expedientes</div>
+            </div>
+            <div class="desk-lamp" onclick="toggleDifficulty()">
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <path class="lamp-light" d="M 20 45 Q 50 75 80 45 Z" />
+                    <path d="M40,45 C40,40 60,40 60,45 L75,45 C85,20 15,20 25,45 Z" fill="#6c757d"/>
+                    <rect x="48" y="45" width="4" height="40" fill="#6c757d"/>
+                    <rect x="35" y="85" width="30" height="5" rx="2" fill="#495057"/>
+                </svg>
+                <div class="desk-lamp-label">Dificultad: <span id="difficulty-label">Medio</span></div>
+            </div>
+        </div>
+        <div class="desk-settings-cog" onclick="playSound('click'); showScreen('settings-screen')">
+            <svg viewBox="0 0 24 24"><path d="M12 15.5C14.2091 15.5 16 13.7091 16 11.5C16 9.29086 14.2091 7.5 12 7.5C9.79086 7.5 8 9.29086 8 11.5C8 13.7091 9.79086 15.5 12 15.5Z" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 2V4M12 19V21M4.92993 4.92993L6.33993 6.33993M17.6599 17.6599L19.0699 19.0699M2 12H4M19 12H21M4.92993 19.0699L6.33993 17.6599M17.6599 6.33993L19.0699 4.92993" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+    </div>
+</div>
+
+<!-- Settings Screen -->
+<div id="settings-screen" class="screen">
+    <div class="menu-container">
+        <h1 class="section-title">Ajustes</h1>
+        <div class="settings-container">
+            <div class="volume-control">
+                <label for="music-volume">Música</label>
+                <input type="range" id="music-volume" min="0" max="1" step="0.01" value="0.2">
+            </div>
+            <div class="volume-control">
+                <label for="sfx-volume">Efectos</label>
+                <input type="range" id="sfx-volume" min="0" max="1" step="0.01" value="0.5">
+            </div>
+        </div>
+        <button class="main-btn" onclick="showScreen('main-menu-screen')">Volver al Escritorio</button>
+    </div>
+</div>
+
+<!-- Case Selection Screen -->
+<div id="case-selection-screen" class="screen">
+    <div class="menu-container">
+        <h1 class="section-title">Seleccionar Expediente</h1>
+        <div class="carousel-container">
+            <div class="dossier-carousel"></div>
+            <div id="prev-case" class="carousel-nav">&lt;</div>
+            <div id="next-case" class="carousel-nav">&gt;</div>
+        </div>
+        <button class="main-btn" style="max-width: 200px; margin-top: 10px;" onclick="showScreen('main-menu-screen')">Volver al Escritorio</button>
+    </div>
+</div>
+
+<!-- Game Screen -->
+<div id="game-screen" class="screen">
+    <div class="dossier">
+        <div class="game-top-bar">
+            <div id="timer-display">00:00</div>
+            <div id="in-game-settings-icon" onclick="playSound('click'); openModal('settings-modal')">
+                <svg viewBox="0 0 24 24"><path d="M12 15.5C14.2091 15.5 16 13.7091 16 11.5C16 9.29086 14.2091 7.5 12 7.5C9.79086 7.5 8 9.29086 8 11.5C8 13.7091 9.79086 15.5 12 15.5Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 2V4M12 19V21M4.92993 4.92993L6.33993 6.33993M17.6599 17.6599L19.0699 19.0699M2 12H4M19 12H21M4.92993 19.0699L6.33993 17.6599M17.6599 6.33993L19.0699 4.92993" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+        </div>
+        <div class="game-layout">
+            <div class="left-panel">
+                <div class="case-details">
+                    <h1 id="case-title"></h1>
+                    <p id="case-story"></p>
+                </div>
+                <div class="left-panel-content">
+                    <h2 class="panel-title">Sospechosos</h2>
+                    <div id="suspects-grid"></div>
+                    <div class="notepad-container">
+                         <h2 class="panel-title">Bloc de Notas</h2>
+                         <textarea id="notepad" placeholder="Escribe aquí tus teorías..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="right-panel">
+                <h2 class="panel-title">Tablón de Pruebas</h2>
+                <div class="detective-note">
+                    Nota: Un buen detective examina todas las pruebas antes de señalar a un culpable.
+                </div>
+                <div id="evidence-board"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modals -->
+<div id="clue-modal" class="modal"><div class="modal-content"><span class="close-button">&times;</span><h2 id="modal-title"></h2><p id="modal-text"></p></div></div>
+<div id="end-game-modal" class="modal"><div class="modal-content"><h2 id="end-game-title"></h2><p id="end-game-text"></p><button class="main-btn" onclick="resetGame()">Volver a Expedientes</button></div></div>
+<div id="settings-modal" class="modal">
+    <div class="modal-content">
+        <span class="close-button">&times;</span>
+        <h1 class="section-title" style="font-size: 2rem; color: var(--color-primary);">Ajustes del Juego</h1>
+        <div class="settings-container">
+            <div class="volume-control">
+                <label for="music-volume-modal">Música</label>
+                <input type="range" id="music-volume-modal" min="0" max="1" step="0.01">
+            </div>
+            <div class="volume-control">
+                <label for="sfx-volume-modal">Efectos</label>
+                <input type="range" id="sfx-volume-modal" min="0" max="1" step="0.01">
+            </div>
+        </div>
+        <button class="main-btn" onclick="resetGameAndGoToMenu()">Volver al Menú Principal</button>
+    </div>
+</div>
+
+<script>
+/*
+ * JAVASCRIPT LOGIC
+ * This version features an interactive polaroid evidence board.
+ */
+
+// ------------------- GAME DATA (EXPANDED) ------------------- //
+const gameCases = [
+    {
+        id: 'blackwood_manor',
+        title: 'Asesinato en la Mansión Blackwood',
+        story: 'En la opulenta década de 1920, una fiesta en la mansión del excéntrico Lord Henry Blackwood termina en tragedia. Conocido por sus negocios arriesgados y su vida personal tumultuosa, Lord Henry es encontrado sin vida en su biblioteca, con una copa de vino envenenada a su lado. La tormenta aísla la mansión, y el asesino es uno de los invitados.',
+        killerId: 'eleanor',
+        suspects: [
+            { id: 'eleanor', name: 'Lady Eleanor', emoji: '👸', description: 'La glamurosa pero derrochadora esposa de Lord Henry. Los rumores dicen que su matrimonio era una farsa y que estaba al borde de la ruina financiera, dependiendo completamente de la fortuna de su marido.' },
+            { id: 'william', name: 'Sir William', emoji: '🤵', description: 'Socio de negocios y antiguo amigo de la víctima. Su última empresa conjunta fracasó estrepitosamente, dejando a William con una deuda masiva con Lord Henry, quien no era conocido por su paciencia.', alibi: 'Aunque Sir William tenía un móvil por sus deudas, no hay pruebas que lo conecten directamente con el veneno o la copa. El rastro se enfría con él.' },
+            { id: 'butler', name: 'El Mayordomo', emoji: '🧑‍🍳', description: 'Ha servido a la familia Blackwood durante más de 30 años. Leal hasta la médula, pero recientemente se le escuchó lamentarse del trato despectivo de Lord Henry hacia el personal y la propia Lady Eleanor.', alibi: 'El Mayordomo tenía acceso, pero ningún móvil aparente. De hecho, su testimonio es clave para señalar a otra persona. Parece un callejón sin salida.' }
+        ],
+        clues: [
+            { id: 'clue-will', icon: '📜', title: 'El Testamento', description: 'Una carta a medio escribir revela la intención de Lord Henry de excluir a Lady Eleanor del testamento, citando su "irresponsabilidad fiscal".' },
+            { id: 'clue-goblet', icon: '🍷', title: 'La Copa Envenenada', description: 'El veneno estaba en la copa personal de Lord Henry, una reliquia familiar. Eleanor era una de las pocas que sabía que él nunca bebía de otra copa.' },
+            { id: 'clue-argument', icon: '🗣️', title: 'La Discusión', description: 'Una doncella escuchó a Lord Henry amenazar a Sir William con "exponer su fraude" si no pagaba su deuda antes de la medianoche.' },
+            { id: 'clue-cellar', icon: '🔑', title: 'Acceso a la Bodega', description: 'El mayordomo confirma que Lady Eleanor pidió acceso a la bodega a solas esa tarde, alegando que buscaba una "cosecha especial" para la fiesta.' }
+        ]
+    },
+    {
+        id: 'cyber_heist',
+        title: 'El Robo del Chip Cuántico',
+        story: 'En el neón de Neo-Kyoto, año 2077, OmniCorp está a punto de cambiar el mundo con su chip cuántico. Pero el prototipo ha desaparecido de su bóveda "impenetrable". El robo es una obra de arte tecnológica, y el ladrón debe ser un experto con acceso de alto nivel.',
+        killerId: 'programmer',
+        suspects: [
+            { id: 'ceo', name: 'CEO Kaito', emoji: '👔', description: 'El CEO de Cygnus Corp, el principal rival de OmniCorp. Su compañía está al borde de la quiebra y este chip podría ser su única salvación. Es conocido por su falta de escrúpulos.', alibi: 'A pesar de su reputación, un informante confirma que Kaito no tenía planes de robar el chip, sino de comprar la compañía. El espionaje no era necesario.' },
+            { id: 'programmer', name: 'Lena Petrova', emoji: '💻', description: 'La arquitecta principal del chip. Una genio solitaria que cree que OmniCorp planea usar su creación con fines militares, traicionando su visión de un avance para la humanidad.' },
+            { id: 'security', name: 'Jefe de Seguridad Rex', emoji: '🛡️', description: 'Un cyborg ex-militar cuya reputación se basa en su récord perfecto de seguridad. Este fallo no es solo profesional, es un insulto personal a su propia identidad.', alibi: 'El robo fue un golpe a su reputación. No ganaría nada saboteando su propio historial perfecto, y el método de borrado de datos apunta a un experto en software, no en seguridad física.' }
+        ],
+        clues: [
+            { id: 'clue-log', icon: '💾', title: 'Registro de Seguridad', description: 'Hay un borrado de 2 minutos en los registros de la cámara de la bóveda. Solo un programador con acceso al código fuente del sistema podría realizar un borrado tan limpio.' },
+            { id: 'clue-code', icon: '🔑', title: 'Código de Anulación', description: 'La puerta de la bóveda se abrió con un código de anulación de emergencia. El sistema registra que el código fue generado desde un terminal asignado a Lena Petrova.' },
+            { id: 'clue-finance', icon: '💸', title: 'Transacción Anónima', description: 'Días después del robo, una enorme suma en criptomonedas fue transferida a una organización anti-corporativista a la que Lena ha donado en el pasado.' },
+            { id: 'clue-rival', icon: '📈', title: 'Informante de Cygnus', description: 'Un informante dentro de Cygnus Corp confirma que Kaito estaba preparando una oferta de compra hostil contra OmniCorp, pero no tenía planes de robar el chip.' }
+        ]
+    },
+    {
+        id: 'art_theft',
+        title: 'El Lienzo Desaparecido',
+        story: 'El mundo del arte contiene la respiración ante la audaz desaparición de "El Ocaso Escarlata", la obra maestra del enigmático pintor Silas. Robado de una galería de alta seguridad la noche antes de su exhibición, el crimen parece tan imposible como artístico.',
+        killerId: 'critic',
+        suspects: [
+            { id: 'artist', name: 'Silas, el Artista', emoji: '🎨', description: 'Un genio recluido que desprecia el mundo del arte comercial. Ha declarado públicamente que preferiría destruir su obra antes que verla en manos de "coleccionistas sin alma".', alibi: 'Aunque desprecia el mundo del arte, no hay pruebas que lo vinculen con el robo. La mancha de pintura es de un pigmento que ya no usa y la desactivación de la alarma fue demasiado tecnológica para él.' },
+            { id: 'collector', name: 'Isabella Monet', emoji: '💎', description: 'Una multimillonaria despiadada cuya colección es legendaria. Perdió la subasta por el cuadro y fue escuchada diciendo: "Lo que el dinero no puede comprar, la astucia puede adquirir".', alibi: 'Su deseo por el cuadro es un móvil fuerte, pero fue ella quien denunció la nota del mercado negro a la policía. Una acción extraña para un ladrón.' },
+            { id: 'critic', name: 'Genevieve Dubois', emoji: '✒️', description: 'Una crítica de arte temida y respetada. Su carrera se construyó sobre la base de destruir reputaciones. Tuvo un enfrentamiento público muy amargo con Silas, llamándolo "fraude".' }
+        ],
+        clues: [
+            { id: 'clue-paint', icon: '🖌️', title: 'Mancha de Pintura', description: 'Se encontró una pequeña mancha de pintura azul cobalto cerca del marco vacío. Es un pigmento raro que Silas dejó de usar, pero que Genevieve Dubois colecciona como parte de su "biblioteca de pigmentos históricos".' },
+            { id: 'clue-security-off', icon: '🚨', title: 'Alarma Desactivada', description: 'El ladrón usó un dispositivo sónico para desactivar la alarma, una tecnología de la que Genevieve escribió un detallado artículo de investigación hace un año.' },
+            { id: 'clue-threat', icon: '✉️', title: 'Nota Anónima', description: 'Isabella Monet recibió una nota anónima ofreciéndole el cuadro, pero la caligrafía no coincide con la de ninguno de los sospechosos.' },
+            { id: 'clue-solvent', icon: '🧪', title: 'Olor a Disolvente', description: 'Un guardia notó olor a trementina en la oficina de la crítica. Ella afirma que es por un hobby, pero no se encontraron pinturas ni lienzos, solo botellas de disolvente.' }
+        ]
+    },
+    {
+        id: 'pharaoh_tomb',
+        title: 'El Secreto de la Tumba',
+        story: 'En las arenas abrasadoras de Egipto, un equipo de arqueólogos descubre la tumba perdida de Neferkare. Pero la alegría se convierte en miedo cuando el "Ojo de Anubis", un artefacto de valor incalculable, desaparece de su sarcófago sellado. Los locales susurran sobre una maldición, pero la lógica apunta a un ladrón muy humano.',
+        killerId: 'archaeologist',
+        suspects: [
+            { id: 'archaeologist', name: 'Dr. Alistair Finch', emoji: '🏺', description: 'El líder de la expedición, un purista académico que cree que los artefactos no deberían ser exhibidos, sino estudiados en secreto, lejos de la "contaminación" del público.' },
+            { id: 'assistant', name: 'Layla, la Asistente', emoji: '✍️', description: 'Una brillante egiptóloga que siente que el Dr. Finch se ha llevado el crédito por sus descubrimientos. Conoce los pasadizos secretos de la tumba mejor que nadie.', alibi: 'Conoce la tumba a la perfección, pero su mapa fue la clave para descubrir el compartimento secreto. No ganaría nada revelando su propio escondite.' },
+            { id: 'financier', name: 'Marcus Thorne', emoji: '💰', description: 'El patrocinador de la expedición. Un hombre de negocios con una reputación dudosa y un conocido interés en vender antigüedades a coleccionistas privados sin hacer preguntas.', alibi: 'Aunque tiene vínculos con el mercado negro, su plan era explotar los derechos de exhibición, no vender el artefacto. El robo arruinó su inversión.' }
+        ],
+        clues: [
+            { id: 'clue-diary', icon: '📖', title: 'Diario del Doctor', description: 'En su diario, el Dr. Finch escribe: "El Ojo no es un trofeo. Es conocimiento. Lo he asegurado. La historia me juzgará, no estos mercaderes ignorantes."' },
+            { id: 'clue-map', icon: '🗺️', title: 'Mapa de Layla', description: 'El mapa de Layla muestra un compartimento oculto detrás del sarcófago. Ella se lo mostró al Dr. Finch el día antes de la desaparición.' },
+            { id: 'clue-tools', icon: '🛠️', title: 'Herramientas', description: 'No se usaron herramientas modernas. La vitrina fue abierta con una réplica de una llave antigua, un tipo de herramienta que solo un experto como el Dr. Finch podría fabricar.' },
+            { id: 'clue-offer', icon: '📞', title: 'Oferta del Mercado Negro', description: 'Marcus Thorne hizo una llamada a un comprador, pero fue para ofrecerle los derechos de exhibición del artefacto, no el artefacto en sí.' }
+        ]
+    },
+    {
+        id: 'vineyard_sabotage',
+        title: 'Sabotaje en el Viñedo',
+        story: 'La Bodega del Sol, un paraíso de viñedos centenarios, se enfrenta a la ruina. Su vino Gran Reserva, la joya de la corona, ha sido avinagrado días antes de la prestigiosa Copa de Oro. El sabotaje es un ataque directo al legado de la familia y su futuro.',
+        killerId: 'rival',
+        suspects: [
+            { id: 'owner', name: 'Elena, la Dueña', emoji: '🍇', description: 'Lucha por mantener a flote la bodega de su familia. Está ahogada en deudas y la póliza de seguro del vino es su única esperanza de salvación.', alibi: 'La póliza de seguro es sospechosa, pero el deducible es tan alto que apenas cubriría las pérdidas, haciendo del sabotaje un mal negocio para ella.' },
+            { id: 'employee', name: 'Javier, el Enólogo', emoji: '👨‍🔬', description: 'El maestro enólogo despedido. Su orgullo está herido y conoce la bodega y sus vulnerabilidades mejor que nadie. Fue escoltado fuera de la propiedad tras su despido.', alibi: 'Aunque tiene un motivo de venganza, la puerta fue forzada antes de usar su tarjeta, lo que sugiere que se la robaron para incriminarlo.' },
+            { id: 'rival', name: 'Ricardo, el Rival', emoji: '🍷', description: 'Dueño de la bodega competidora "Viñas de Fuego". Ganar la Copa de Oro le aseguraría un contrato de distribución que podría salvar su propio negocio de la quiebra.' }
+        ],
+        clues: [
+            { id: 'clue-insurance', icon: '📄', title: 'Póliza de Seguro', description: 'Elena actualizó la póliza de seguro, pero la cláusula de "contaminación" tiene un deducible tan alto que apenas cubriría las pérdidas.' },
+            { id: 'clue-chemical', icon: '🧪', title: 'Análisis Químico', description: 'El vino fue arruinado con un acetato raro. Ricardo compró una gran cantidad de este químico hace un mes, supuestamente para "limpieza industrial".' },
+            { id: 'clue-keycard', icon: '💳', title: 'Registro de Acceso', description: 'El registro de la tarjeta de acceso de Javier fue utilizado, pero los registros muestran que la puerta fue forzada primero, lo que sugiere que la tarjeta fue usada como señuelo.' },
+            { id: 'clue-soil', icon: '🌱', title: 'Tierra en la Escena', description: 'Se encontraron restos de tierra rojiza volcánica cerca de las barricas. El único viñedo con este tipo de suelo en la región es "Viñas de Fuego" de Ricardo.' }
+        ]
+    },
+    {
+        id: 'opera_phantom',
+        title: 'El Fantasma de la Ópera',
+        story: 'El Gran Teatro de la Ópera está lleno de susurros. Durante el ensayo general, un contrapeso se estrella en el escenario, fallando por poco al tenor principal. Ahora, el invaluable collar de la diva ha desaparecido. ¿Es la legendaria maldición del teatro, o un sabotaje muy real?',
+        killerId: 'understudy',
+        suspects: [
+            { id: 'diva', name: 'Carlotta, la Diva', emoji: '🎤', description: 'La soprano estrella cuya voz ya no es lo que era. Está desesperada por mantener su estatus y se sabe que tiene deudas con gente peligrosa.', alibi: 'Está desesperada por dinero, pero solo empeñó una réplica del collar. El robo del original no le beneficia si no puede venderlo, y el sabotaje del aparejo está más allá de sus habilidades.' },
+            { id: 'stagehand', name: 'Marco, el Tramoyista', emoji: '🛠️', description: 'Jefe de tramoyistas, ha trabajado en el teatro durante 50 años. Cree que el "espíritu del teatro" se venga de las producciones que no lo respetan.', alibi: 'Aunque es supersticioso, es un profesional. El nudo de seguridad mal hecho es la prueba de que un experto como él no fue el responsable.' },
+            { id: 'understudy', name: 'Christine, la Suplente', emoji: '🎭', description: 'La eternamente suplente, con un talento que, según muchos, supera al de Carlotta. Su paciencia para esperar su gran oportunidad se ha agotado.' }
+        ],
+        clues: [
+            { id: 'clue-rigging', icon: '🔧', title: 'Aparejo Saboteado', description: 'La cuerda del contrapeso fue cortada limpiamente. El nudo de seguridad, sin embargo, fue rehecho de una manera incorrecta, algo que un veterano como Marco nunca haría.' },
+            { id: 'clue-pawnshop', icon: '💎', title: 'Casa de Empeños', description: 'Carlotta empeñó una réplica del collar. El dueño dice que parecía desesperada por conseguir dinero para pagar una deuda.' },
+            { id: 'clue-costume', icon: '👗', title: 'Hilo de Disfraz', description: 'Se encontró un hilo dorado del traje de Christine en el camerino de Carlotta. Christine afirma que fue a desearle suerte, pero la cerradura fue forzada.' },
+            { id: 'clue-note', icon: '🎶', title: 'Partitura Anotada', description: 'En la partitura de Christine, hay detallados diagramas del sistema de poleas del escenario, mucho más allá de lo que un cantante necesitaría saber.' }
+        ]
+    },
+    {
+        id: 'space_conspiracy',
+        title: 'Conspiración Espacial',
+        story: 'En el silencio absoluto de la órbita de Marte, la tripulación de la estación Aegis-7 se despierta con una alarma. Un experimento biológico que podría erradicar la hambruna ha sido contaminado. Las comunicaciones están cortadas. El saboteador está a bordo, y no hay a dónde huir.',
+        killerId: 'commander',
+        suspects: [
+            { id: 'commander', name: 'Comandante Eva Rostova', emoji: '👩‍🚀', description: 'Una líder militarista que cree firmemente que el fin justifica los medios. Considera que la humanidad no está preparada para la tecnología del experimento y que debe ser "controlada".' },
+            { id: 'scientist', name: 'Dr. Aris Thorne', emoji: '🔬', description: 'El idealista creador del experimento. Descubrió un fallo potencialmente catastrófico en su trabajo y teme que la corporación lo ignore para sacar provecho.', alibi: 'Su bitácora revelaba su intención de sabotear el experimento, pero como último recurso. La contaminación con un agente de limpieza militar no coincide con su perfil científico.' },
+            { id: 'engineer', name: 'Juno, la Ingeniera', emoji: '🔧', description: 'Una cínica ingeniera que fue asignada a la misión en contra de su voluntad. Solo quiere terminar su contrato y volver a casa, sin importarle el experimento.', alibi: 'Aunque es cínica, demostró que el fallo de comunicaciones era externo, una acción que va en contra de la idea de que ella quería aislar la estación para cometer el sabotaje.' }
+        ],
+        clues: [
+            { id: 'clue-log-deleted', icon: '🗑️', title: 'Bitácora Borrada', description: 'La bitácora del Dr. Thorne fue borrada, pero una copia de seguridad revela su intención de sabotear su propio experimento si la corporación no escuchaba sus advertencias.' },
+            { id: 'clue-comms', icon: '📡', title: 'Fallo de Comunicaciones', description: 'Juno demuestra que el fallo de comunicaciones fue un sabotaje interno, pero el método utilizado es tan básico que cualquier miembro de la tripulación podría haberlo hecho.' },
+            { id: 'clue-contaminant', icon: '🦠', title: 'Contaminante', description: 'El contaminante es un agente de limpieza de grado militar. El inventario muestra que una botella fue retirada del almacén personal de la Comandante Rostova.' },
+            { id: 'clue-override', icon: '🔒', title: 'Anulación de Protocolo', description: 'El acceso al laboratorio del experimento fue autorizado con el código de la Comandante. Ella afirma que su código fue robado, pero no hay pruebas de tal robo.' }
+        ]
+    }
+];
+
+// ------------------- GAME STATE ------------------- //
+let gameState = {
+    difficulty: 'medio',
+    timeLimits: { facil: 300, medio: 180, dificil: 90 },
+    currentCase: null,
+    timerInterval: null,
+    revealedCluesCount: 0,
+    musicVolume: 0.2,
+    sfxVolume: 0.5,
+    isMusicPlaying: false,
+    caseStatuses: {},
+    carouselIndex: 0
+};
+
+// ------------------- AUDIO ENGINE ------------------- //
+let audioContext;
+let musicGainNode;
+let musicInterval;
+
+function initAudio() {
+    if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        musicGainNode = audioContext.createGain();
+        musicGainNode.connect(audioContext.destination);
+        musicGainNode.gain.setValueAtTime(gameState.musicVolume, audioContext.currentTime);
+    }
+}
+
+const sounds = {
+    click: createSound(200, 0.1, 'square'),
+    reveal: createSound(440, 0.2, 'sine'),
+    win: createSoundSequence([261.63, 329.63, 392.00], 0.15, 'triangle'),
+    lose: createSoundSequence([164.81, 146.83], 0.25, 'sawtooth'),
+    lamp: createSound(800, 0.05, 'square')
+};
+
+function createSound(freq, duration, type) {
+    return (masterVolume = 1) => {
+        if (!audioContext || gameState.sfxVolume === 0) return;
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+        gainNode.gain.setValueAtTime(gameState.sfxVolume * masterVolume, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + duration);
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + duration);
+    };
+}
+
+function createSoundSequence(frequencies, duration, type) {
+    return () => {
+        frequencies.forEach((f, i) => {
+            setTimeout(() => {
+                createSound(f, duration, type)(0.8);
+            }, i * (duration * 1000));
+        });
+    };
+}
+
+function playSound(soundName) {
+    if (sounds[soundName]) {
+        sounds[soundName]();
+    }
+}
+
+// ------------------- CORE FUNCTIONS ------------------- //
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.body.addEventListener('click', initAudio, { once: true });
+    renderCaseSelection();
+    selectDifficulty(gameState.difficulty, true);
+    
+    document.getElementById('clue-modal').addEventListener('click', (e) => {
+        if (e.target.classList.contains('modal') || e.target.classList.contains('close-button')) {
+            closeModal('clue-modal');
+        }
+    });
+
+    document.getElementById('settings-modal').addEventListener('click', (e) => {
+        if (e.target.classList.contains('modal') || e.target.classList.contains('close-button')) {
+            closeModal('settings-modal');
+        }
+    });
+
+    const sliders = [
+        { main: 'music-volume', modal: 'music-volume-modal', stateKey: 'musicVolume' },
+        { main: 'sfx-volume', modal: 'sfx-volume-modal', stateKey: 'sfxVolume' }
+    ];
+
+    sliders.forEach(({ main, modal, stateKey }) => {
+        const mainSlider = document.getElementById(main);
+        const modalSlider = document.getElementById(modal);
+        mainSlider.value = gameState[stateKey];
+        modalSlider.value = gameState[stateKey];
+        const updateVolume = (value) => {
+            gameState[stateKey] = parseFloat(value);
+            mainSlider.value = value;
+            modalSlider.value = value;
+            if (stateKey === 'musicVolume' && musicGainNode) {
+                musicGainNode.gain.setValueAtTime(gameState.musicVolume, audioContext.currentTime);
+            }
+        };
+        mainSlider.addEventListener('input', (e) => updateVolume(e.target.value));
+        modalSlider.addEventListener('input', (e) => updateVolume(e.target.value));
+        mainSlider.addEventListener('change', () => { if (stateKey === 'sfxVolume') playSound('click'); });
+        modalSlider.addEventListener('change', () => { if (stateKey === 'sfxVolume') playSound('click'); });
+    });
+    
+    // Carousel navigation
+    document.getElementById('next-case').addEventListener('click', () => {
+        gameState.carouselIndex++;
+        updateCarousel();
+    });
+    document.getElementById('prev-case').addEventListener('click', () => {
+        gameState.carouselIndex--;
+        updateCarousel();
+    });
+
+});
+
+function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(screen => {
+        screen.classList.remove('active');
+    });
+    document.getElementById(screenId).classList.add('active');
+    if (screenId === 'main-menu-screen' && !gameState.isMusicPlaying) {
+        // startMusicLoop(); // Music is disabled for now
+    }
+}
+
+function selectDifficulty(level, isInitial = false) {
+    if (!isInitial) playSound('click');
+    gameState.difficulty = level;
+    const difficultyText = level.charAt(0).toUpperCase() + level.slice(1);
+    document.getElementById('difficulty-label').textContent = difficultyText;
+    const lamp = document.querySelector('.desk-lamp');
+    lamp.classList.remove('on');
+    if (level === 'medio' || level === 'dificil') {
+        setTimeout(() => lamp.classList.add('on'), 10);
+    }
+}
+
+function toggleDifficulty() {
+    playSound('lamp');
+    const levels = ['facil', 'medio', 'dificil'];
+    const currentIndex = levels.indexOf(gameState.difficulty);
+    const nextIndex = (currentIndex + 1) % levels.length;
+    selectDifficulty(levels[nextIndex]);
+}
+
+function renderCaseSelection() {
+    const carousel = document.querySelector('.dossier-carousel');
+    carousel.innerHTML = '';
+    gameCases.forEach((caseData, index) => {
+        const dossier = document.createElement('div');
+        dossier.className = 'case-dossier';
+        dossier.dataset.index = index;
+        
+        let stampHTML = '';
+        const status = gameState.caseStatuses[caseData.id];
+        if (status === 'win') {
+            stampHTML = '<div class="case-status-stamp win">RESUELTO</div>';
+        } else if (status === 'fail') {
+            stampHTML = '<div class="case-status-stamp fail">X</div>';
+        }
+
+        dossier.innerHTML = `
+            ${stampHTML}
+            <div class="confidential-stamp">CONFIDENCIAL</div>
+            <div class="dossier-content">
+                <h3>${caseData.title}</h3>
+                <p>${caseData.story.substring(0, 150)}...</p>
+            </div>
+            <button class="main-btn open-dossier-btn">Investigar Caso</button>
+        `;
+        carousel.appendChild(dossier);
+    });
+
+    document.querySelectorAll('.open-dossier-btn').forEach((btn, index) => {
+        btn.addEventListener('click', () => {
+             const currentCase = gameCases[index];
+             startGame(currentCase.id);
+        });
+    });
+
+    updateCarousel();
+}
+
+function updateCarousel() {
+    const carousel = document.querySelector('.dossier-carousel');
+    const totalCases = gameCases.length;
+    if (totalCases === 0) return;
+    const angle = 360 / totalCases;
+    const rotation = gameState.carouselIndex * -angle;
+    carousel.style.transform = `rotateY(${rotation}deg)`;
+
+    document.querySelectorAll('.case-dossier').forEach((dossier, index) => {
+        const dossierRotation = index * angle;
+        const zTranslation = 350; // Radius of the carousel
+        dossier.style.setProperty('--rotateY', `${dossierRotation}deg`);
+        dossier.style.setProperty('--translateZ', `${zTranslation}px`);
+
+        if (index === ( (gameState.carouselIndex % totalCases) + totalCases ) % totalCases) {
+            dossier.classList.add('active');
+        } else {
+            dossier.classList.remove('active');
+        }
+    });
+}
+
+
+function startGame(caseId) {
+    gameState.currentCase = gameCases.find(c => c.id === caseId);
+    gameState.revealedCluesCount = 0;
+    populateGameUI();
+    startTimer();
+    showScreen('game-screen');
+}
+
+function populateGameUI() {
+    const caseData = gameState.currentCase;
+    document.getElementById('case-title').textContent = caseData.title;
+    document.getElementById('case-story').textContent = caseData.story;
+
+    const suspectsGrid = document.getElementById('suspects-grid');
+    suspectsGrid.innerHTML = '';
+    caseData.suspects.forEach(suspect => {
+        const card = document.createElement('div');
+        card.className = 'suspect-card';
+        card.innerHTML = `
+            <div class="suspect-header">
+                <div class="emoji">${suspect.emoji}</div>
+                <h3>${suspect.name}</h3>
+            </div>
+            <p>${suspect.description}</p>
+            <button class="accuse-btn" onclick="accuse('${suspect.id}')">Acusar</button>
+        `;
+        suspectsGrid.appendChild(card);
+    });
+
+    const evidenceBoard = document.getElementById('evidence-board');
+    evidenceBoard.innerHTML = '';
+    caseData.clues.forEach(clue => {
+        const polaroid = document.createElement('div');
+        polaroid.className = 'polaroid';
+        polaroid.dataset.clueId = clue.id;
+        polaroid.style.transform = `rotate(${Math.random() * 10 - 5}deg)`;
+        polaroid.innerHTML = `
+            <div class="polaroid-content">
+                <div class="polaroid-icon">${clue.icon}</div>
+                <div class="polaroid-title">${clue.title}</div>
+            </div>
+            <div class="revealed-stamp">Examinado</div>
+        `;
+        polaroid.addEventListener('click', () => openClueModal(clue.id));
+        evidenceBoard.appendChild(polaroid);
+    });
+}
+
+function openClueModal(clueId) {
+    const clue = gameState.currentCase.clues.find(c => c.id === clueId);
+    if (!clue) return;
+
+    const polaroid = document.querySelector(`.polaroid[data-clue-id="${clueId}"]`);
+    if (!polaroid.classList.contains('revealed')) {
+        playSound('reveal');
+        gameState.revealedCluesCount++;
+        polaroid.classList.add('revealed');
+    }
+
+    document.getElementById('modal-title').textContent = clue.title;
+    document.getElementById('modal-text').textContent = clue.description;
+    openModal('clue-modal');
+}
+
+function startTimer() {
+    stopTimer();
+    let timeLeft = gameState.timeLimits[gameState.difficulty];
+    const timerDisplay = document.getElementById('timer-display');
+    const updateTimer = () => {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    };
+    updateTimer();
+    gameState.timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimer();
+        if (timeLeft <= 30) timerDisplay.classList.add('low-time');
+        if (timeLeft < 0) { stopTimer(); endGame('time_out'); }
+    }, 1000);
+}
+
+function stopTimer() {
+    clearInterval(gameState.timerInterval);
+    document.getElementById('timer-display').classList.remove('low-time');
+}
+
+function accuse(suspectId) {
+    stopTimer();
+    const isCorrect = suspectId === gameState.currentCase.killerId;
+    const allCluesFound = gameState.revealedCluesCount === gameState.currentCase.clues.length;
+    if (isCorrect && !allCluesFound) { playSound('lose'); endGame('correct_but_early'); }
+    else if (isCorrect && allCluesFound) { playSound('win'); endGame('win'); }
+    else { playSound('lose'); endGame('fail', suspectId); }
+}
+
+function endGame(resultType, accusedId = null) {
+    const title = document.getElementById('end-game-title');
+    const text = document.getElementById('end-game-text');
+    const modalContent = document.querySelector('#end-game-modal .modal-content');
+    modalContent.className = 'modal-content';
+
+    switch (resultType) {
+        case 'win':
+            modalContent.classList.add('success');
+            title.textContent = '¡Caso Resuelto!';
+            text.textContent = '¡Felicidades, detective! Has analizado las pruebas correctamente y has llevado al culpable ante la justicia.';
+            gameState.caseStatuses[gameState.currentCase.id] = 'win';
+            break;
+        case 'fail':
+            modalContent.classList.add('fail');
+            title.textContent = 'Pista Falsa';
+            const failedSuspect = gameState.currentCase.suspects.find(s => s.id === accusedId);
+            text.textContent = failedSuspect.alibi || 'Has acusado a la persona incorrecta. El verdadero culpable sigue libre.';
+            gameState.caseStatuses[gameState.currentCase.id] = 'fail';
+            break;
+        case 'time_out':
+            modalContent.classList.add('fail');
+            title.textContent = '¡Tiempo Agotado!';
+            text.textContent = 'El tiempo se ha acabado y el culpable ha logrado escapar. ¡La próxima vez tendrás que ser más rápido!';
+            gameState.caseStatuses[gameState.currentCase.id] = 'fail';
+            break;
+        case 'correct_but_early':
+            modalContent.classList.add('fail');
+            title.textContent = 'Pruebas Insuficientes';
+            text.textContent = 'Tu instinto era correcto, pero acusaste sin tener todas las pruebas. Un buen detective necesita un caso sólido para condenar a alguien.';
+            gameState.caseStatuses[gameState.currentCase.id] = 'fail';
+            break;
+    }
+    openModal('end-game-modal');
+}
+
+function resetGame() {
+    playSound('click');
+    stopTimer();
+    closeModal('end-game-modal');
+    gameState.currentCase = null;
+    renderCaseSelection();
+    showScreen('case-selection-screen');
+}
+
+function resetGameAndGoToMenu() {
+    playSound('click');
+    stopTimer();
+    closeModal('settings-modal');
+    gameState.currentCase = null;
+    renderCaseSelection();
+    showScreen('main-menu-screen');
+}
+
+function openModal(modalId) { document.getElementById(modalId).classList.add('active'); }
+function closeModal(modalId) { document.getElementById(modalId).classList.remove('active'); }
+
+</script>
+</body>
+</html>
